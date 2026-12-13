@@ -4,10 +4,17 @@ export interface AppVersionEntry {
   highlights: string[];
 }
 
-export const CURRENT_APP_VERSION = 'v2.8.5';
+export const CURRENT_APP_VERSION = 'v2.8.6';
 export const CURRENT_APP_DATE = '13/12/2026';
 
 export const APP_VERSION_HISTORY: AppVersionEntry[] = [
+  {
+    version: 'v2.8.6',
+    date: '13/12/2026',
+    highlights: [
+      'Nova seção e aba "Histórico Matéria × Instrutor" no painel de Métricas, exibindo quais matérias cada instrutor ministrou e quais instrutores ministraram cada matéria (aulas concluídas e agendadas, excluindo adiadas/prejudicadas)'
+    ]
+  },
   {
     version: 'v2.8.5',
     date: '13/12/2026',

@@ -24,18 +24,22 @@ import {
   TrendingUp,
   Clock,
   Layers,
-  Search
+  Search,
+  Users,
+  History
 } from 'lucide-react';
 import { getAulaAssunto } from '../calendar/ClassCard';
+import { tintHexColor } from '../../utils/colorUtils';
 
 export const MetricsDashboard: React.FC = () => {
   const { aulas, materias, instrutores, turmas } = useApp();
 
   const [turmaFilter, setTurmaFilter] = useState<string>('all');
   const [periodoFilter, setPeriodoFilter] = useState<'all' | '30dias' | 'mesAtual'>('all');
-  const [activeTab, setActiveTab] = useState<'todas' | 'materias' | 'assuntos' | 'instrutores' | 'prejuizos'>('todas');
+  const [activeTab, setActiveTab] = useState<'todas' | 'materias' | 'assuntos' | 'instrutores' | 'historico' | 'prejuizos'>('todas');
   const [assuntoMateriaFilter, setAssuntoMateriaFilter] = useState<string>('all');
   const [assuntoSearchQuery, setAssuntoSearchQuery] = useState<string>('');
+  const [historicoSearchQuery, setHistoricoSearchQuery] = useState<string>('');
 
   // Filtragem de dados com base nos filtros da página de métricas
   const filteredAulas = useMemo(() => {
@@ -215,6 +219,171 @@ export const MetricsDashboard: React.FC = () => {
       .sort((a, b) => b.totalDias - a.totalDias);
   }, [filteredAulas, instrutores]);
 
+  // 2.5. Histórico Cruzado: Instrutor -> Matérias e Matéria -> Instrutores
+  // Considera apenas aulas 'realizada' e 'agendada' (exclui adiadas/prejudicadas, remanejadas e canceladas)
+  const { historicoPorInstrutor, historicoPorMateria } = useMemo(() => {
+    const validAulas = filteredAulas.filter(
+      a => a.status === 'realizada' || a.status === 'agendada'
+    );
+
+    // Mapa Instrutor -> Matérias
+    const instMap = new Map<
+      string,
+      {
+        instrutorId: string;
+        instrutorNome: string;
+        totalAulas: number;
+        realizadas: number;
+        agendadas: number;
+        materias: Map<
+          string,
+          {
+            materiaId: string;
+            materiaNome: string;
+            materiaSigla: string;
+            materiaCor: string;
+            total: number;
+            realizadas: number;
+            agendadas: number;
+          }
+        >;
+      }
+    >();
+
+    // Mapa Matéria -> Instrutores
+    const matMap = new Map<
+      string,
+      {
+        materiaId: string;
+        materiaNome: string;
+        materiaSigla: string;
+        materiaCor: string;
+        totalAulas: number;
+        realizadas: number;
+        agendadas: number;
+        instrutores: Map<
+          string,
+          {
+            instrutorId: string;
+            instrutorNome: string;
+            total: number;
+            realizadas: number;
+            agendadas: number;
+          }
+        >;
+      }
+    >();
+
+    validAulas.forEach(aula => {
+      const inst = instrutores.find(i => i.id === aula.instrutorId);
+      const mat = materias.find(m => m.id === aula.materiaId);
+      if (!inst || !mat) return;
+
+      const isRealizada = aula.status === 'realizada';
+
+      // Atualiza Instrutor -> Matérias
+      let instEntry = instMap.get(inst.id);
+      if (!instEntry) {
+        instEntry = {
+          instrutorId: inst.id,
+          instrutorNome: inst.nome,
+          totalAulas: 0,
+          realizadas: 0,
+          agendadas: 0,
+          materias: new Map()
+        };
+        instMap.set(inst.id, instEntry);
+      }
+      instEntry.totalAulas += 1;
+      if (isRealizada) instEntry.realizadas += 1;
+      else instEntry.agendadas += 1;
+
+      const instMat = instEntry.materias.get(mat.id) || {
+        materiaId: mat.id,
+        materiaNome: mat.nome,
+        materiaSigla: mat.sigla,
+        materiaCor: mat.cor || '#3b82f6',
+        total: 0,
+        realizadas: 0,
+        agendadas: 0
+      };
+      instMat.total += 1;
+      if (isRealizada) instMat.realizadas += 1;
+      else instMat.agendadas += 1;
+      instEntry.materias.set(mat.id, instMat);
+
+      // Atualiza Matéria -> Instrutores
+      let matEntry = matMap.get(mat.id);
+      if (!matEntry) {
+        matEntry = {
+          materiaId: mat.id,
+          materiaNome: mat.nome,
+          materiaSigla: mat.sigla,
+          materiaCor: mat.cor || '#3b82f6',
+          totalAulas: 0,
+          realizadas: 0,
+          agendadas: 0,
+          instrutores: new Map()
+        };
+        matMap.set(mat.id, matEntry);
+      }
+      matEntry.totalAulas += 1;
+      if (isRealizada) matEntry.realizadas += 1;
+      else matEntry.agendadas += 1;
+
+      const matInst = matEntry.instrutores.get(inst.id) || {
+        instrutorId: inst.id,
+        instrutorNome: inst.nome,
+        total: 0,
+        realizadas: 0,
+        agendadas: 0
+      };
+      matInst.total += 1;
+      if (isRealizada) matInst.realizadas += 1;
+      else matInst.agendadas += 1;
+      matEntry.instrutores.set(inst.id, matInst);
+    });
+
+    const q = historicoSearchQuery.toLowerCase().trim();
+
+    const porInstrutor = Array.from(instMap.values())
+      .map(entry => ({
+        ...entry,
+        materiasList: Array.from(entry.materias.values()).sort(
+          (a, b) => b.total - a.total || a.materiaNome.localeCompare(b.materiaNome)
+        )
+      }))
+      .filter(entry => {
+        if (!q) return true;
+        return (
+          entry.instrutorNome.toLowerCase().includes(q) ||
+          entry.materiasList.some(
+            m => m.materiaNome.toLowerCase().includes(q) || m.materiaSigla.toLowerCase().includes(q)
+          )
+        );
+      })
+      .sort((a, b) => b.totalAulas - a.totalAulas || a.instrutorNome.localeCompare(b.instrutorNome));
+
+    const porMateria = Array.from(matMap.values())
+      .map(entry => ({
+        ...entry,
+        instrutoresList: Array.from(entry.instrutores.values()).sort(
+          (a, b) => b.total - a.total || a.instrutorNome.localeCompare(b.instrutorNome)
+        )
+      }))
+      .filter(entry => {
+        if (!q) return true;
+        return (
+          entry.materiaNome.toLowerCase().includes(q) ||
+          entry.materiaSigla.toLowerCase().includes(q) ||
+          entry.instrutoresList.some(i => i.instrutorNome.toLowerCase().includes(q))
+        );
+      })
+      .sort((a, b) => b.totalAulas - a.totalAulas || a.materiaNome.localeCompare(b.materiaNome));
+
+    return { historicoPorInstrutor: porInstrutor, historicoPorMateria: porMateria };
+  }, [filteredAulas, instrutores, materias, historicoSearchQuery]);
+
   // 3. Status Geral das Aulas (Pizza / Rosca)
   const statusStats = useMemo(() => {
     let realizadas = 0;
@@ -353,6 +522,16 @@ export const MetricsDashboard: React.FC = () => {
             }`}
           >
             Instrutores (Dias Aplicados)
+          </button>
+          <button
+            onClick={() => setActiveTab('historico')}
+            className={`pb-2.5 transition-colors border-b-2 whitespace-nowrap ${
+              activeTab === 'historico'
+                ? 'border-emerald-600 text-emerald-700 font-bold'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Histórico Matéria × Instrutor
           </button>
           <button
             onClick={() => setActiveTab('prejuizos')}
@@ -663,6 +842,157 @@ export const MetricsDashboard: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* 2.5. SEÇÃO DE HISTÓRICO CRUZADO (INSTRUTOR x MATÉRIA) */}
+      {(activeTab === 'todas' || activeTab === 'historico') && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <History className="w-5 h-5 text-blue-600" />
+                <span>Histórico de Instruções: Matéria × Instrutor</span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                Relação de matérias ministradas por cada instrutor e instrutores por matéria (considera aulas <strong>concluídas</strong> e <strong>agendadas</strong>; adiadas/prejudicadas não entram).
+              </p>
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={historicoSearchQuery}
+                onChange={e => setHistoricoSearchQuery(e.target.value)}
+                placeholder="Buscar instrutor ou matéria..."
+                className="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Painel 1: Instrutor -> Matérias */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-emerald-600" />
+                  <span>Por Instrutor ({historicoPorInstrutor.length})</span>
+                </h4>
+                <span className="text-[11px] text-slate-400">Matérias ministradas / agendadas</span>
+              </div>
+
+              {historicoPorInstrutor.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">
+                  Nenhum registro encontrado para os filtros selecionados.
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                  {historicoPorInstrutor.map(inst => (
+                    <div
+                      key={inst.instrutorId}
+                      className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-slate-900 truncate">
+                          {inst.instrutorNome}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0 text-[11px]">
+                          <span className="font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                            {inst.totalAulas} {inst.totalAulas === 1 ? 'aula' : 'aulas'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {inst.materiasList.map(mat => (
+                          <span
+                            key={mat.materiaId}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border"
+                            style={{
+                              backgroundColor: tintHexColor(mat.materiaCor, 0.12),
+                              borderColor: tintHexColor(mat.materiaCor, 0.35),
+                              color: '#1e293b'
+                            }}
+                            title={`${mat.materiaNome}: ${mat.realizadas} concluída(s) e ${mat.agendadas} agendada(s)`}
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: mat.materiaCor }}
+                            />
+                            <span>{mat.materiaNome}</span>
+                            <span className="text-[10px] font-extrabold text-slate-600 bg-white/80 px-1.5 py-0.2 rounded">
+                              {mat.total}x
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Painel 2: Matéria -> Instrutores */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-blue-600" />
+                  <span>Por Matéria ({historicoPorMateria.length})</span>
+                </h4>
+                <span className="text-[11px] text-slate-400">Instrutores que ministraram</span>
+              </div>
+
+              {historicoPorMateria.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">
+                  Nenhum registro encontrado para os filtros selecionados.
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                  {historicoPorMateria.map(mat => (
+                    <div
+                      key={mat.materiaId}
+                      className="p-3.5 rounded-xl border border-slate-200/80 space-y-2"
+                      style={{
+                        backgroundColor: tintHexColor(mat.materiaCor, 0.08),
+                        borderLeftWidth: '4px',
+                        borderLeftColor: mat.materiaCor
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="font-bold text-sm text-slate-900 truncate">
+                            {mat.materiaNome}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-600 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/70 shrink-0">
+                            {mat.materiaSigla}
+                          </span>
+                        </div>
+                        <span className="font-bold text-[11px] text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full shrink-0">
+                          {mat.totalAulas} {mat.totalAulas === 1 ? 'aula' : 'aulas'}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {mat.instrutoresList.map(inst => (
+                          <span
+                            key={inst.instrutorId}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/90 border border-slate-200/90 text-slate-800"
+                            title={`${inst.instrutorNome}: ${inst.realizadas} concluída(s) e ${inst.agendadas} agendada(s)`}
+                          >
+                            <span>{inst.instrutorNome}</span>
+                            <span className="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded">
+                              {inst.total}x
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
