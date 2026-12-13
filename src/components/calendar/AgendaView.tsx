@@ -2,6 +2,7 @@ import React from 'react';
 import { Aula } from '../../types';
 import { ClassCard, getAulaAssunto } from './ClassCard';
 import { formatDateBr, formatDayOfWeek, formatDayOfWeekAbbr, format, formatMonthYear } from '../../utils/dateUtils';
+import { tintHexColor } from '../../utils/colorUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { Plus, CalendarDays, Sparkles, Clock, CheckCircle2, AlertTriangle, History } from 'lucide-react';
@@ -123,13 +124,22 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   const isRealizada = aula.status === 'realizada';
                   const assunto = getAulaAssunto(aula, materia?.descricao);
                   const turmaColor = turma?.cor || '#2563eb';
+                  const materiaColor = materia?.cor || '#2563eb';
 
                   return (
                     <div
                       key={aula.id}
                       onClick={() => onSelectAula(aula)}
-                      className="p-3 rounded-xl bg-white text-slate-900 shadow-xs cursor-pointer hover:bg-slate-50 transition-all border-l-4 text-left"
-                      style={{ borderLeftColor: isPrejudicada ? '#f59e0b' : materia?.cor || '#2563eb' }}
+                      className={`p-3 rounded-xl text-slate-900 shadow-xs cursor-pointer transition-all border border-l-4 text-left ${
+                        isPrejudicada
+                          ? 'bg-amber-50/90 border-amber-300 hover:bg-amber-100/70'
+                          : 'hover:brightness-[0.97]'
+                      }`}
+                      style={{
+                        backgroundColor: isPrejudicada ? undefined : tintHexColor(materiaColor, 0.11),
+                        borderColor: isPrejudicada ? undefined : tintHexColor(materiaColor, 0.28),
+                        borderLeftColor: isPrejudicada ? '#f59e0b' : materiaColor
+                      }}
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <span

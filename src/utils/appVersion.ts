@@ -4,10 +4,17 @@ export interface AppVersionEntry {
   highlights: string[];
 }
 
-export const CURRENT_APP_VERSION = 'v2.8.3';
-export const CURRENT_APP_DATE = '25/11/2026';
+export const CURRENT_APP_VERSION = 'v2.8.4';
+export const CURRENT_APP_DATE = '13/12/2026';
 
 export const APP_VERSION_HISTORY: AppVersionEntry[] = [
+  {
+    version: 'v2.8.4',
+    date: '13/12/2026',
+    highlights: [
+      'Cards de aulas no calendário, agenda e destaque de hoje passam a exibir um fundo pastel bem claro derivado da cor da matéria, combinando com a borda lateral esquerda'
+    ]
+  },
   {
     version: 'v2.8.3',
     date: '25/11/2026',

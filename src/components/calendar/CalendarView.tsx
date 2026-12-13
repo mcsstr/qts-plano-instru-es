@@ -10,6 +10,7 @@ import { AulaDetailsModal } from './AulaDetailsModal';
 import { PrejuizoModal } from './PrejuizoModal';
 import { BulkActionBar } from './BulkActionBar';
 import { openMonthlySchedulePdf } from '../../utils/printPdfUtils';
+import { tintHexColor } from '../../utils/colorUtils';
 import {
   formatMonthYear,
   formatDateBr,
@@ -340,13 +341,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ onGoToGenerator }) =
                   const isRealizada = aula.status === 'realizada';
                   const assunto = getAulaAssunto(aula, materia?.descricao);
                   const turmaColor = turma?.cor || '#2563eb';
+                  const materiaColor = materia?.cor || '#2563eb';
 
                   return (
                     <div
                       key={aula.id}
                       onClick={() => setSelectedAulaForDetails(aula)}
-                      className="p-2.5 rounded-xl bg-white text-slate-900 shadow-xs cursor-pointer transition-all border-l-4 text-left"
-                      style={{ borderLeftColor: isPrejudicada ? '#f59e0b' : materia?.cor || '#2563eb' }}
+                      className="p-2.5 rounded-xl text-slate-900 shadow-xs cursor-pointer hover:brightness-[0.97] transition-all border-l-4 text-left"
+                      style={{
+                        backgroundColor: isPrejudicada ? '#fffbeb' : tintHexColor(materiaColor, 0.11),
+                        borderLeftColor: isPrejudicada ? '#f59e0b' : materiaColor
+                      }}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span

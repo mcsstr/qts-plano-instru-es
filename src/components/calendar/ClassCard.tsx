@@ -1,6 +1,7 @@
 import React from 'react';
 import { Aula } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { tintHexColor } from '../../utils/colorUtils';
 import { AlertTriangle, ArrowRightLeft, CheckCircle2, Check, User } from 'lucide-react';
 
 interface ClassCardProps {
@@ -51,6 +52,8 @@ export const ClassCard: React.FC<ClassCardProps> = ({
   const materiaColor = materia?.cor || '#3b82f6';
   const turmaColor = turma?.cor || '#2563eb';
   const assunto = getAulaAssunto(aula, materia?.descricao);
+  const cardBgColor = !isSelected && !isPrejudicada ? tintHexColor(materiaColor, 0.11) : undefined;
+  const cardBorderColor = !isSelected && !isPrejudicada ? tintHexColor(materiaColor, 0.28) : undefined;
 
   const handleClick = (e: React.MouseEvent) => {
     if (isMultiSelectMode) {
@@ -80,9 +83,11 @@ export const ClassCard: React.FC<ClassCardProps> = ({
           ? 'ring-2 ring-blue-600 bg-blue-50/95 border-blue-500 shadow-xs'
           : isPrejudicada
           ? 'bg-amber-50/90 border-amber-300/90 hover:border-amber-400 shadow-2xs'
-          : 'bg-white hover:bg-slate-50/80 border-slate-200/85 hover:border-slate-300/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.08)]'
+          : 'hover:brightness-[0.97] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_4px_12px_-2px_rgba(15,23,42,0.08)]'
       }`}
       style={{
+        backgroundColor: cardBgColor,
+        borderColor: cardBorderColor,
         borderLeftWidth: compact ? '3px' : '4px',
         borderLeftColor: isPrejudicada ? '#f59e0b' : materiaColor
       }}
@@ -166,7 +171,7 @@ export const ClassCard: React.FC<ClassCardProps> = ({
 
         {assunto && materia?.nome && (
           <div
-            className={`text-slate-500 font-normal ${
+            className={`text-slate-600 font-normal ${
               compact
                 ? 'text-[9.5px] leading-tight line-clamp-1 mt-0.5'
                 : 'text-xs leading-snug line-clamp-2 mt-0.5'
@@ -181,14 +186,14 @@ export const ClassCard: React.FC<ClassCardProps> = ({
       {/* Instrutor (sempre visível, compacto na grade e detalhado nos modais/lista) */}
       {instrutor && (
         <div
-          className={`flex items-center gap-1 text-slate-400 font-medium truncate ${
+          className={`flex items-center gap-1 text-slate-500 font-medium truncate ${
             compact
               ? 'mt-0.5 text-[9.5px] leading-tight'
-              : 'mt-1.5 pt-1.5 border-t border-slate-100 text-[10px]'
+              : 'mt-1.5 pt-1.5 border-t border-slate-900/10 text-[10px]'
           }`}
           title={`Instrutor: ${instrutor.nome}`}
         >
-          <User className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+          <User className="w-2.5 h-2.5 text-slate-500 shrink-0" />
           <span className="truncate">{instrutor.nome}</span>
         </div>
       )}
