@@ -75,8 +75,8 @@ export const ClassCard: React.FC<ClassCardProps> = ({
       className={`group relative overflow-hidden ${
         compact
           ? singleInDay
-            ? 'px-2 py-1 rounded-lg flex flex-col justify-center grow'
-            : 'px-1.5 py-0.5 rounded-md'
+            ? 'px-2 py-2 rounded-lg flex flex-col justify-center grow'
+            : 'px-2 py-1.5 rounded-lg flex flex-col justify-center grow'
           : 'p-2.5 sm:p-3 rounded-xl'
       } text-left transition-all duration-150 cursor-pointer border select-none ${
         isSelected
@@ -109,7 +109,7 @@ export const ClassCard: React.FC<ClassCardProps> = ({
       {/* Topo do Card: Pill da Turma + Status */}
       <div
         className={`flex items-center justify-between gap-1 ${
-          compact ? 'mb-0.5' : 'mb-1.5'
+          compact ? 'mb-1' : 'mb-1.5'
         } ${isMultiSelectMode ? 'pr-5' : ''}`}
       >
         <span
@@ -188,7 +188,7 @@ export const ClassCard: React.FC<ClassCardProps> = ({
         <div
           className={`flex items-center gap-1 text-slate-500 font-medium truncate ${
             compact
-              ? 'mt-0.5 text-[9.5px] leading-tight'
+              ? 'mt-1 text-[9.5px] leading-tight'
               : 'mt-1.5 pt-1.5 border-t border-slate-900/10 text-[10px]'
           }`}
           title={`Instrutor: ${instrutor.nome}`}

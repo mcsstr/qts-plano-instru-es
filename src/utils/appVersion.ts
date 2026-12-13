@@ -4,10 +4,17 @@ export interface AppVersionEntry {
   highlights: string[];
 }
 
-export const CURRENT_APP_VERSION = 'v2.8.4';
+export const CURRENT_APP_VERSION = 'v2.8.5';
 export const CURRENT_APP_DATE = '13/12/2026';
 
 export const APP_VERSION_HISTORY: AppVersionEntry[] = [
+  {
+    version: 'v2.8.5',
+    date: '13/12/2026',
+    highlights: [
+      'Aumento sutil na altura dos containers dos dias e dos cards de aula no calendário mensal para melhor leitura e respiro visual'
+    ]
+  },
   {
     version: 'v2.8.4',
     date: '13/12/2026',

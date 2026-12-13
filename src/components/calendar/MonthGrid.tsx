@@ -106,7 +106,7 @@ export const MonthGrid: React.FC<MonthGridProps> = ({
             return (
               <div
                 key={idx}
-                className={`min-h-[82px] sm:min-h-[92px] lg:min-h-[98px] p-1.5 flex flex-col transition-colors duration-150 group relative hover:bg-slate-50/70 ${cellBgClass}`}
+                className={`min-h-[96px] sm:min-h-[108px] lg:min-h-[118px] p-1.5 flex flex-col transition-colors duration-150 group relative hover:bg-slate-50/70 ${cellBgClass}`}
               >
                 {/* Topo da Célula: Número do Dia, Contador de Aulas e Botão + */}
                 <div className="flex items-center justify-between mb-1 gap-1">
